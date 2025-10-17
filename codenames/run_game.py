@@ -4,9 +4,9 @@ import argparse
 import time
 import os
 
-from game import Game
-from players.guesser import *
-from players.codemaster import *
+from codenames.game import Game
+from codenames.players.guesser import *
+from codenames.players.codemaster import *
 
 class GameRun:
     """Class that builds and runs a Game based on command line arguments"""
@@ -105,9 +105,12 @@ class GameRun:
         module_name = '.'.join(parts[:len(parts) - 1])
         class_name = parts[-1]
 
+        # --- FIX: prefix with 'codenames.' so dynamic imports work ---
+        if not module_name.startswith("codenames."):
+            module_name = f"codenames.{module_name}"
+
         module = importlib.import_module(module_name)
         my_class = getattr(module, class_name)
-
         return my_class
 
 

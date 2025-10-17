@@ -27,7 +27,7 @@ class Game:
 
     def __init__(self, codemaster, guesser,
                  seed="time", do_print=True, do_log=True, game_name="default",
-                 cm_kwargs={}, g_kwargs={}):
+                 cm_kwargs={}, g_kwargs={}, observer=None):
         """ Setup Game details
 
         Args:
@@ -67,6 +67,7 @@ class Game:
         self.g_kwargs = g_kwargs
         self.do_log = do_log
         self.game_name = game_name
+        self.observer = observer  # <-- add this line
 
         # set seed so that board/keygrid can be reloaded later
         if seed == 'time':
@@ -265,7 +266,7 @@ class Game:
             shutil.rmtree("results")
 
     def run(self):
-        """Function that runs the codenames game between codemaster and guesser"""
+    #"""Function that runs the codenames game between codemaster and guesser"""
         game_condition = GameCondition.HIT_RED
         game_counter = 0
         while game_condition != GameCondition.LOSS and game_condition != GameCondition.WIN:
@@ -277,12 +278,20 @@ class Game:
             self._display_key_grid()
             self._display_board_codemaster()
 
+            # NEW: observer — game start
+            if getattr(self, "observer", None):
+                self.observer.on_start(self.seed, words_in_play, current_key_grid)
+
             # codemaster gives clue & number here
             clue, clue_num = self.codemaster.get_clue()
             game_counter += 1
             keep_guessing = True
             guess_num = 0
             clue_num = int(clue_num)
+
+            # NEW: observer — clue given (use game_counter as the turn number)
+            if getattr(self, "observer", None):
+                self.observer.on_clue(game_counter, clue, clue_num)
 
             print('\n' * 2)
             self.guesser.set_clue(clue, clue_num)
@@ -297,6 +306,16 @@ class Game:
                     break
                 guess_answer_index = words_in_play.index(guess_answer.upper().strip())
                 game_condition = self._accept_guess(guess_answer_index)
+                if getattr(self, "observer", None):
+                    self.observer.log.board[guess_answer_index] = f"*{str(current_key_grid[guess_answer_index]).upper()}*"
+
+
+                # NEW: observer — report guess with role + correctness
+                if getattr(self, "observer", None):
+                    # derive role string from the key grid at that index
+                    role_str = str(current_key_grid[guess_answer_index]).upper()
+                    was_correct = (game_condition == GameCondition.HIT_RED)
+                    self.observer.on_guess(guess_answer, role_str, was_correct)
 
                 if game_condition == GameCondition.HIT_RED:
                     print('\n' * 2)
@@ -315,6 +334,10 @@ class Game:
                     self._display_board_codemaster()
                     if self.do_log:
                         self.write_results(game_counter)
+                    # NEW: observer — game end (loss). If you track score/winner, pass them here.
+                    if getattr(self, "observer", None):
+                        # if you have self.score / self.winner, pass those; else use placeholders
+                        self.observer.on_end(getattr(self, "score", 0), False)
                     print("You Lost")
                     print("Game Counter:", game_counter)
 
@@ -323,5 +346,8 @@ class Game:
                     self._display_board_codemaster()
                     if self.do_log:
                         self.write_results(game_counter)
+                    # NEW: observer — game end (win)
+                    if getattr(self, "observer", None):
+                        self.observer.on_end(getattr(self, "score", 0), True)
                     print("You Won")
                     print("Game Counter:", game_counter)

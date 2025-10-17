@@ -1,0 +1,2 @@
+{"game_name": "default", "total_turns": 25, "R": 0, "B": 0, "C": 1, "A": 1, "codemaster": "AICodemaster", "guesser": "AIGuesser", "seed": 1760733966.8226924, "time_s": 0.002148866653442383, "cm_kwargs": {}, "g_kwargs": {}}
+{"game_name": "default", "total_turns": 25, "R": 2, "B": 0, "C": 1, "A": 1, "codemaster": "AICodemaster", "guesser": "AIGuesser", "seed": 1760733981.4666922, "time_s": 0.0, "cm_kwargs": {}, "g_kwargs": {}}
